@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lóvabou</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f7f7f8; --fg: #1a1a1f; --card: #ffffff; --accent: #5b5bd6; --muted: #6b6b76; --err: #c0392b; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111114; --fg: #ececf1; --card: #1c1c22; --accent: #8c8cf0; --muted: #9a9aa6; --err: #ff7b6b; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 16px; }
+    main { width: 100%; max-width: 380px; background: var(--card); border-radius: 14px; padding: 28px; box-shadow: 0 6px 28px rgba(0,0,0,.08); }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 14px; margin-bottom: 6px; }
+    input[type=email] { width: 100%; padding: 11px 12px; border-radius: 9px; border: 1px solid #8884; background: transparent; color: var(--fg); font: inherit; }
+    button { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 9px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    .msg { margin-top: 14px; font-size: 14px; min-height: 1.4em; }
+    .msg.err { color: var(--err); }
+    .hidden { display: none; }
+    .who { font-size: 15px; word-break: break-all; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lóvabou</h1>
+
+    <section id="loginView">
+      <p class="sub">Entre com seu e-mail. Enviaremos um link de acesso, sem senha.</p>
+      <form id="loginForm" novalidate>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="email" required placeholder="voce@exemplo.com" />
+        <button id="sendBtn" type="submit">Enviar link de acesso</button>
+      </form>
+      <div id="loginMsg" class="msg" role="status"></div>
+    </section>
+
+    <section id="userView" class="hidden">
+      <p class="sub">Você está logado como</p>
+      <div id="userEmail" class="who"></div>
+      <button id="signOutBtn" class="ghost" type="button">Sair</button>
+      <div id="userMsg" class="msg" role="status"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { signInWithEmail, signOut, onAuthChange, currentUser } from "./src/auth.js";
+
+    const $ = (id) => document.getElementById(id);
+
+    function show(user) {
+      $("loginView").classList.toggle("hidden", !!user);
+      $("userView").classList.toggle("hidden", !user);
+      if (user) $("userEmail").textContent = user.email || "(sem e-mail)";
+    }
+
+    $("loginForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const btn = $("sendBtn");
+      const msg = $("loginMsg");
+      msg.className = "msg";
+      btn.disabled = true;
+      btn.textContent = "Enviando…";
+      const res = await signInWithEmail($("email").value);
+      btn.disabled = false;
+      btn.textContent = "Enviar link de acesso";
+      if (res.ok) {
+        msg.textContent = "Link enviado. Abra o e-mail e clique no link para entrar.";
+      } else {
+        msg.textContent = res.error;
+        msg.classList.add("err");
+      }
+    });
+
+    $("signOutBtn").addEventListener("click", async () => {
+      const res = await signOut();
+      if (!res.ok) $("userMsg").textContent = res.error;
+    });
+
+    // Fires on load (restored session) and when the magic link returns.
+    onAuthChange((user) => show(user));
+    currentUser().then(show);
+  </script>
+</body>
+</html>
